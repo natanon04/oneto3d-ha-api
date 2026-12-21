@@ -1,5 +1,5 @@
 name: Oneto3D HA Tracking API
-version: "0.1.1"
+version: "0.1.2"
 slug: oneto3d_ha_api
 description: Read-only printer telemetry for admin.oneto3d.com
 arch:
@@ -15,9 +15,11 @@ options:
   ha_api_key: ""
   ha_base_url: "http://supervisor/core"
   ha_mode: live
+  ha_enable_docs: true
   ha_printers_json: "[]"
 schema:
   ha_api_key: password
   ha_base_url: str
   ha_mode: list(live|mock)
+  ha_enable_docs: bool
   ha_printers_json: str

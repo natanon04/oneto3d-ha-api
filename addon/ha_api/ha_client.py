@@ -57,6 +57,7 @@ def mock_printer(printer_id: str, name: str) -> dict[str, Any]:
         "finished_at": None,
         "error": None,
         "online": True,
+        "task_name": "quote-job",
     }
 
 
@@ -88,6 +89,7 @@ async def read_printer(settings: Settings, printer: dict[str, Any]) -> dict[str,
         started = _parse_time(await read_entity(client, settings, printer.get("start_entity")))
         finished = _parse_time(await read_entity(client, settings, printer.get("end_entity")))
         error = await read_entity(client, settings, printer.get("error_entity"))
+        task_name = await read_entity(client, settings, printer.get("task_name"))
 
     status = normalize_status(status_raw)
     return {
@@ -100,4 +102,5 @@ async def read_printer(settings: Settings, printer: dict[str, Any]) -> dict[str,
         "finished_at": finished,
         "error": error,
         "online": status != "OFFLINE",
+        "task_name": task_name,
     }
