@@ -2,7 +2,7 @@
 
 FastAPI อ่านสถานะเครื่องพิมพ์จาก Home Assistant แล้วคืนให้ `admin.oneto3d.com`
 
-บริการนี้ไม่เก็บออเดอร์ ไม่สั่งพิมพ์ และไม่เดาว่าเครื่องกำลังพิมพ์ของออเดอร์ใด
+บริการนี้ไม่เก็บออเดอร์ ไม่สั่งพิมพ์ และไม่เดาว่าเครื่องกำลังพิมพ์ของออเดอร์ใด เมื่อสถานะหรือ `task_name` เปลี่ยน จะแจ้ง `admin.oneto3d.com` ผ่าน webhook ให้เว็บเป็นผู้จับคู่งาน
 
 Git: [https://github.com/natanon04/oneto3d-ha-api.git](https://github.com/natanon04/oneto3d-ha-api.git)
 
@@ -32,7 +32,7 @@ HA_MODE=mock HA_API_KEY=dev-key .venv/bin/uvicorn ha_api.main:app --port 8010
 1. Settings → Add-ons → Add-on Store → เมนู ⋮ → Repositories
 2. วาง `https://github.com/natanon04/oneto3d-ha-api.git`
 3. ติดตั้ง **Oneto3D HA Tracking API** จาก store
-4. ตั้ง `ha_api_key` ให้ตรงกับเว็บ และ `ha_printers_json` ตาม `.env.example`
+4. ตั้ง `ha_api_key` ให้ตรงกับเว็บ, `ha_printers_json` ตาม `.env.example`, และถ้าใช้ Tag อัตโนมัติให้ตั้ง `ha_webhook_url` กับ `ha_webhook_secret` ให้ตรงกับแอดมิน
 5. เปิดออกเน็ตที่ `ha-api.oneto3d.com` ด้วย Cloudflare Tunnel คนละตัวกับ Slicer
 
 เพิ่ม `version` ใน `addon/config.yaml` ทุกครั้งก่อนปล่อยรุ่นใหม่

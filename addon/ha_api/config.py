@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     ha_enable_docs: bool = False
     ha_printers_json: str = "[]"
     ha_timeout_seconds: float = 5.0
+    ha_webhook_url: str = ""
+    ha_webhook_secret: str = ""
+    ha_watch_interval_seconds: float = 3.0
 
     def printers(self) -> list[dict]:
         data = json.loads(self.ha_printers_json or "[]")
