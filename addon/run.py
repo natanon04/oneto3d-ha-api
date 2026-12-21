@@ -1,0 +1,9 @@
+import json
+import os
+from pathlib import Path
+
+options = json.loads(Path("/data/options.json").read_text())
+for name in ("ha_api_key", "ha_mode", "ha_printers_json", "ha_base_url"):
+    os.environ[name.upper()] = str(options[name])
+os.environ["HA_TOKEN"] = os.environ["SUPERVISOR_TOKEN"]
+os.execvp("uvicorn", ["uvicorn", "ha_api.main:app", "--host", "0.0.0.0", "--port", "8010"])

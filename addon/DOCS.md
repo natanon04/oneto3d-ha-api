@@ -1,0 +1,7 @@
+# Oneto3D HA Tracking API
+
+เพิ่ม Git URL `https://github.com/natanon04/oneto3d-ha-api.git` ใน **Settings → Add-ons → Add-on Store → ⋮ → Repositories** แล้วติดตั้ง Oneto3D HA Tracking API.
+
+ตั้ง `ha_api_key` เป็นคีย์สุ่มที่ใช้ร่วมกับเว็บ และตั้ง `ha_printers_json` เป็น JSON array ของเครื่องและ entity IDs ตาม `.env.example` จากนั้นเริ่ม add-on. ค่าเริ่มต้นใช้ Supervisor API และ token ที่ Supervisor จัดให้; ตรวจ `/health` และเรียก `/v1/printers` ด้วย Bearer key. ตั้ง tunnel แยกตามแผน.
+
+เพิ่ม `version` ใน `config.yaml` ทุกครั้งก่อนเผยแพร่รุ่นใหม่ เพื่อให้ Supervisor เสนออัปเดต.

@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+
+from ha_api.config import Settings
+
+
+def _as_float(value: Any) -> float | None:
+    if value in (None, "", "unknown", "unavailable"):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_int(value: Any) -> int | None:
+    number = _as_float(value)
+    if number is None:
+        return None
+    return int(round(number))
+
+
+def _parse_time(value: Any) -> str | None:
+    if not value or value in {"unknown", "unavailable"}:
+        return None
+    return str(value)
+
+
+def normalize_status(raw: str | None) -> str:
+    value = (raw or "").strip().lower()
+    if value in {"printing", "running", "prepare", "slicing"}:
+        return "PRINTING"
+    if value in {"pause", "paused"}:
+        return "PAUSED"
+    if value in {"finish", "finished", "complete", "completed", "idle", "ready"}:
+        return "IDLE" if value in {"idle", "ready"} else "FINISHED"
+    if value in {"failed", "error"}:
+        return "ERROR"
+    if value in {"offline", "unavailable"}:
+        return "OFFLINE"
+    return "UNKNOWN"
+
+
+def mock_printer(printer_id: str, name: str) -> dict[str, Any]:
+    now = datetime.now(UTC).isoformat()
+    return {
+        "id": printer_id,
+        "name": name,
+        "status": "PRINTING",
+        "progress_percent": 62,
+        "remaining_min": 40,
+        "started_at": now,
+        "finished_at": None,
+        "error": None,
+        "online": True,
+    }
+
+
+async def read_entity(client: httpx.AsyncClient, settings: Settings, entity_id: str | None) -> str | None:
+    if not entity_id:
+        return None
+    response = await client.get(
+        f"{settings.ha_base_url.rstrip('/')}/api/states/{entity_id}",
+        headers={"Authorization": f"Bearer {settings.ha_token}"},
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    payload = response.json()
+    state = payload.get("state")
+    return None if state in {None, "unknown", "unavailable"} else str(state)
+
+
+async def read_printer(settings: Settings, printer: dict[str, Any]) -> dict[str, Any]:
+    printer_id = str(printer["id"])
+    name = str(printer.get("name") or printer_id)
+    if settings.ha_mode == "mock":
+        return mock_printer(printer_id, name)
+
+    async with httpx.AsyncClient(timeout=settings.ha_timeout_seconds) as client:
+        status_raw = await read_entity(client, settings, printer.get("status_entity"))
+        progress = _as_int(await read_entity(client, settings, printer.get("progress_entity")))
+        remaining = _as_int(await read_entity(client, settings, printer.get("remaining_entity")))
+        started = _parse_time(await read_entity(client, settings, printer.get("start_entity")))
+        finished = _parse_time(await read_entity(client, settings, printer.get("end_entity")))
+        error = await read_entity(client, settings, printer.get("error_entity"))
+
+    status = normalize_status(status_raw)
+    return {
+        "id": printer_id,
+        "name": name,
+        "status": status,
+        "progress_percent": progress,
+        "remaining_min": remaining,
+        "started_at": started,
+        "finished_at": finished,
+        "error": error,
+        "online": status != "OFFLINE",
+    }
