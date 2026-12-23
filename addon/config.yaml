@@ -1,5 +1,5 @@
 name: Oneto3D HA Tracking API
-version: "0.1.4"
+version: "0.1.5"
 slug: oneto3d_ha_api
 description: Printer telemetry and shop-floor document printing for admin.oneto3d.com
 arch:
@@ -19,7 +19,7 @@ options:
   ha_printers_json: "[]"
   ha_webhook_url: ""
   ha_webhook_secret: ""
-  cups_server: "labelprint.local"
+  cups_server: "127.0.0.1"
   cups_port: 631
   cups_queues_json: '["FlashLabel_Y486BT","Canon_E4570_A5"]'
 schema:
