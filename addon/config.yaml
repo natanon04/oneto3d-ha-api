@@ -1,13 +1,13 @@
 name: Oneto3D HA Tracking API
-version: "0.1.3"
+version: "0.1.4"
 slug: oneto3d_ha_api
-description: Read-only printer telemetry for admin.oneto3d.com
+description: Printer telemetry and shop-floor document printing for admin.oneto3d.com
 arch:
   - aarch64
   - amd64
 startup: application
 boot: auto
-host_network: false
+host_network: true
 homeassistant_api: true
 ports:
   8010/tcp: 8010
@@ -19,6 +19,9 @@ options:
   ha_printers_json: "[]"
   ha_webhook_url: ""
   ha_webhook_secret: ""
+  cups_server: "labelprint.local"
+  cups_port: 631
+  cups_queues_json: '["FlashLabel_Y486BT","Canon_E4570_A5"]'
 schema:
   ha_api_key: password
   ha_base_url: str
@@ -27,3 +30,6 @@ schema:
   ha_printers_json: str
   ha_webhook_url: str
   ha_webhook_secret: password
+  cups_server: str
+  cups_port: int
+  cups_queues_json: str

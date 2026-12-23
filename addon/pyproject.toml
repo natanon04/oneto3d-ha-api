@@ -1,7 +1,7 @@
 [project]
 name = "oneto3d-ha-api"
 version = "0.1.0"
-description = "Read-only Home Assistant printer telemetry API for Oneto3D"
+description = "Home Assistant printer telemetry and CUPS document printing for Oneto3D"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115.0",

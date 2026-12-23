@@ -17,12 +17,22 @@ class Settings(BaseSettings):
     ha_webhook_url: str = ""
     ha_webhook_secret: str = ""
     ha_watch_interval_seconds: float = 3.0
+    cups_server: str = "labelprint.local"
+    cups_port: int = 631
+    cups_timeout_seconds: float = 30.0
+    cups_queues_json: str = '["FlashLabel_Y486BT","Canon_E4570_A5"]'
 
     def printers(self) -> list[dict]:
         data = json.loads(self.ha_printers_json or "[]")
         if not isinstance(data, list):
             raise ValueError("HA_PRINTERS_JSON must be a JSON array")
         return data
+
+    def cups_queues(self) -> set[str]:
+        data = json.loads(self.cups_queues_json or "[]")
+        if not isinstance(data, list) or not all(isinstance(item, str) and item for item in data):
+            raise ValueError("CUPS_QUEUES_JSON must be a JSON array of queue names")
+        return set(data)
 
 
 @lru_cache

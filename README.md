@@ -1,8 +1,8 @@
 # Oneto3D HA Tracking API
 
-FastAPI อ่านสถานะเครื่องพิมพ์จาก Home Assistant แล้วคืนให้ `admin.oneto3d.com`
+FastAPI อ่านสถานะเครื่องพิมพ์ 3D จาก Home Assistant และรับ PDF ใบออเดอร์จาก `admin.oneto3d.com` แล้วส่งเข้า CUPS ในบ้าน
 
-บริการนี้ไม่เก็บออเดอร์ ไม่สั่งพิมพ์ และไม่เดาว่าเครื่องกำลังพิมพ์ของออเดอร์ใด เมื่อสถานะหรือ `task_name` เปลี่ยน จะแจ้ง `admin.oneto3d.com` ผ่าน webhook ให้เว็บเป็นผู้จับคู่งาน
+บริการนี้ไม่เก็บออเดอร์ และไม่เดาว่าเครื่อง 3D กำลังพิมพ์งานใด เมื่อสถานะหรือ `task_name` เปลี่ยน จะแจ้งแอดมินผ่าน webhook ให้เว็บเป็นผู้จับคู่งาน
 
 Git: [https://github.com/natanon04/oneto3d-ha-api.git](https://github.com/natanon04/oneto3d-ha-api.git)
 
@@ -11,6 +11,7 @@ Git: [https://github.com/natanon04/oneto3d-ha-api.git](https://github.com/natano
 - `GET /health`
 - `GET /v1/printers`
 - `GET /v1/printers/{haDeviceId}`
+- `POST /v1/document-prints` — ดัน PDF ใบรายการสินค้า/จ่าหน้าซอง เข้าคิว CUPS ที่อนุญาต
 
 ทุกเส้นทางยกเว้น `/health` ต้องส่ง `Authorization: Bearer $HA_API_KEY`
 
