@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from ha_api.config import Settings
+from ha_api.telemetry import mock_telemetry, read_telemetry
 
 
 def _as_float(value: Any) -> float | None:
@@ -58,6 +59,7 @@ def mock_printer(printer_id: str, name: str) -> dict[str, Any]:
         "error": None,
         "online": True,
         "task_name": "quote-job",
+        "telemetry": mock_telemetry(),
     }
 
 
@@ -76,7 +78,7 @@ async def read_entity(client: httpx.AsyncClient, settings: Settings, entity_id: 
     return None if state in {None, "unknown", "unavailable"} else str(state)
 
 
-async def read_printer(settings: Settings, printer: dict[str, Any]) -> dict[str, Any]:
+async def read_printer(settings: Settings, printer: dict[str, Any], *, telemetry: bool = True) -> dict[str, Any]:
     printer_id = str(printer["id"])
     name = str(printer.get("name") or printer_id)
     if settings.ha_mode == "mock":
@@ -90,6 +92,7 @@ async def read_printer(settings: Settings, printer: dict[str, Any]) -> dict[str,
         finished = _parse_time(await read_entity(client, settings, printer.get("end_entity")))
         error = await read_entity(client, settings, printer.get("error_entity"))
         task_name = await read_entity(client, settings, printer.get("task_name"))
+        extra = await read_telemetry(client, settings, printer) if telemetry else None
 
     status = normalize_status(status_raw)
     return {
@@ -103,4 +106,5 @@ async def read_printer(settings: Settings, printer: dict[str, Any]) -> dict[str,
         "error": error,
         "online": status != "OFFLINE",
         "task_name": task_name,
+        "telemetry": extra,
     }

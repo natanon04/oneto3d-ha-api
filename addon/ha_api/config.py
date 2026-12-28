@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     cups_port: int = 631
     cups_timeout_seconds: float = 30.0
     cups_queues_json: str = '["FlashLabel_Y486BT","Canon_E4570_A5"]'
+    pdf_render_secret: str = ""
+    gotenberg_url: str = "http://127.0.0.1:3000"
+    gotenberg_timeout_seconds: float = 45.0
 
     def printers(self) -> list[dict]:
         data = json.loads(self.ha_printers_json or "[]")

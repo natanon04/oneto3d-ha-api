@@ -1,13 +1,17 @@
 from fastapi.testclient import TestClient
 
 from ha_api.config import get_settings
-from ha_api.main import app, create_app
+from ha_api.main import create_app
 
 
-def test_health_is_public():
-    client = TestClient(app)
-    assert client.get("/health").json() == {"status": "ok"}
+def test_health_is_public(monkeypatch):
+    monkeypatch.setenv("HA_MODE", "mock")
+    get_settings.cache_clear()
+    client = TestClient(create_app())
+    body = client.get("/health").json()
+    assert body == {"status": "ok", "pdf": {"ready": True, "engine": "mock"}}
     assert client.get("/docs").status_code == 404
+    get_settings.cache_clear()
 
 
 def test_printers_require_key(monkeypatch):

@@ -2,11 +2,13 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from ha_api.auth import require_api_key
+from ha_api.auth import require_api_key, require_pdf_render_secret
 from ha_api.config import get_settings
 from ha_api.cups import CupsError, decode_pdf_base64, submit_pdf
+from ha_api.gotenberg import gotenberg_ready, html_to_pdf
 from ha_api.ha_client import read_printer
 from ha_api.watcher import watch_printers
 
@@ -17,6 +19,12 @@ class DocumentPrintRequest(BaseModel):
     pdf_base64: str = Field(min_length=8)
     media: str | None = Field(default=None, max_length=64)
     title: str | None = Field(default=None, max_length=127)
+
+
+class HtmlToPdfRequest(BaseModel):
+    html: str = Field(min_length=1, max_length=12_000_000)
+    paper_width_mm: float = Field(ge=20, le=400)
+    paper_height_mm: float = Field(ge=20, le=400)
 
 
 def create_app() -> FastAPI:
@@ -38,6 +46,7 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title="Oneto3D HA API",
+        description="Printer telemetry, HTML-to-PDF, and CUPS printing for admin.oneto3d.com and app.oneto3d.com.",
         docs_url="/docs" if settings.ha_enable_docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if settings.ha_enable_docs else None,
@@ -50,25 +59,49 @@ def create_app() -> FastAPI:
             return [{"id": "p2s", "name": "Bambu P2S"}]
         return printers
 
-    @application.get("/health")
-    def health() -> dict:
-        return {"status": "ok"}
+    @application.get("/health", tags=["health"])
+    async def health() -> dict:
+        current = get_settings()
+        engine = "mock" if current.ha_mode == "mock" else "gotenberg"
+        ready = await gotenberg_ready(current)
+        return {"status": "ok", "pdf": {"ready": ready, "engine": engine}}
 
-    @application.get("/v1/printers")
+    @application.get("/v1/printers", tags=["printers"])
     async def list_printers(_: None = Depends(require_api_key)) -> dict:
         items = []
         for printer in _printers():
             items.append(await read_printer(get_settings(), printer))
         return {"items": items}
 
-    @application.get("/v1/printers/{ha_device_id}")
+    @application.get("/v1/printers/{ha_device_id}", tags=["printers"])
     async def get_printer(ha_device_id: str, _: None = Depends(require_api_key)) -> dict:
         printer = next((item for item in _printers() if str(item.get("id")) == ha_device_id), None)
         if printer is None:
             raise HTTPException(status_code=404, detail="printer not found")
         return await read_printer(get_settings(), printer)
 
-    @application.post("/v1/document-prints")
+    @application.post(
+        "/v1/html-to-pdf",
+        tags=["pdf"],
+        response_class=Response,
+        responses={200: {"content": {"application/pdf": {}}}},
+    )
+    async def create_html_pdf(
+        body: HtmlToPdfRequest,
+        _: None = Depends(require_pdf_render_secret),
+    ) -> Response:
+        try:
+            pdf = await html_to_pdf(
+                get_settings(),
+                body.html,
+                body.paper_width_mm,
+                body.paper_height_mm,
+            )
+        except RuntimeError as error:
+            raise HTTPException(status_code=502, detail=str(error)[:300]) from error
+        return Response(content=pdf, media_type="application/pdf")
+
+    @application.post("/v1/document-prints", tags=["cups"])
     async def create_document_print(
         body: DocumentPrintRequest,
         _: None = Depends(require_api_key),

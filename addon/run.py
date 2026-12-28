@@ -12,8 +12,13 @@ for name in (
     "ha_webhook_secret",
     "cups_server",
     "cups_queues_json",
+    "pdf_render_secret",
+    "gotenberg_url",
 ):
-    os.environ[name.upper()] = str(options.get(name, ""))
+    value = options.get(name, "")
+    if name == "gotenberg_url":
+        value = value or "http://127.0.0.1:3000"
+    os.environ[name.upper()] = str(value)
 if options.get("cups_port") is not None:
     os.environ["CUPS_PORT"] = str(options.get("cups_port"))
 docs = options.get("ha_enable_docs", True)

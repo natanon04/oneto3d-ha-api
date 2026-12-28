@@ -65,7 +65,7 @@ async def watch_printers(stop_event: asyncio.Event) -> None:
             for printer in configured_printers(settings):
                 printer_id = str(printer["id"])
                 try:
-                    status = await read_printer(settings, printer)
+                    status = await read_printer(settings, printer, telemetry=False)
                 except Exception:
                     logger.exception("HA printer watch failed for %s", printer_id)
                     continue
