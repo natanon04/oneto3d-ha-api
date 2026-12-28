@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- `remaining_min` is right when Home Assistant reports the remaining time in hours. It was read as minutes, so three hours showed as 3.
+
 ## 0.3.0
 
 - `/v1/printers` adds `telemetry`: nozzle, bed and chamber temperatures, layers, speed profile, AMS filament and the external spool.

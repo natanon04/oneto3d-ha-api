@@ -1,8 +1,10 @@
 import asyncio
 
 import httpx
+import pytest
 
 from ha_api.config import Settings
+from ha_api.ha_client import read_minutes
 from ha_api.telemetry import read_telemetry, tray_from_state
 
 STATES = {
@@ -79,3 +81,16 @@ def test_never_breaks_the_printer_status():
 def test_a_spool_without_a_tag_has_no_percentage():
     tray = tray_from_state(1, {"state": "PETG", "attributes": {"type": "PETG", "remain": -1}})
     assert tray["remaining_percent"] is None and tray["color"] is None
+
+
+@pytest.mark.parametrize(("state", "unit", "minutes"), [
+    ("0.233333333333333", "h", 14), ("3", "h", 180), ("90", "min", 90), ("40", None, 40), ("0", "h", 0), ("unknown", "h", None),
+])
+def test_remaining_time_follows_the_unit(state, unit, minutes):
+    reply = httpx.MockTransport(lambda _: httpx.Response(200, json={"state": state, "attributes": {"unit_of_measurement": unit}}))
+
+    async def run():
+        async with httpx.AsyncClient(transport=reply) as client:
+            return await read_minutes(client, Settings(ha_base_url="http://ha"), "sensor.cola_remaining_time")
+
+    assert asyncio.run(run()) == minutes
