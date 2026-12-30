@@ -86,14 +86,20 @@ def _tray_groups(states: dict[str, dict[str, Any]], prefix: str) -> list[str]:
     return own or (list(groups) if len(groups) == 1 else [])
 
 
-async def read_telemetry(client: httpx.AsyncClient, settings: Settings, printer: dict[str, Any]) -> dict[str, Any] | None:
-    """The entity prefix comes from status_entity: sensor.cola_print_status reads
-    sensor.cola_nozzle_temperature and so on. `telemetry_prefix` and `ams_prefix`
-    in ha_printers_json override what is found."""
+def entity_prefix(printer: dict[str, Any]) -> str:
+    """"cola" from sensor.cola_print_status, unless `telemetry_prefix` says otherwise."""
     status_entity = str(printer.get("status_entity") or "")
     prefix = str(printer.get("telemetry_prefix") or "")
     if not prefix and status_entity.startswith("sensor.") and status_entity.endswith("_print_status"):
         prefix = status_entity.removeprefix("sensor.").removesuffix("_print_status")
+    return prefix
+
+
+async def read_telemetry(client: httpx.AsyncClient, settings: Settings, printer: dict[str, Any]) -> dict[str, Any] | None:
+    """The entity prefix comes from status_entity: sensor.cola_print_status reads
+    sensor.cola_nozzle_temperature and so on. `telemetry_prefix` and `ams_prefix`
+    in ha_printers_json override what is found."""
+    prefix = entity_prefix(printer)
     ams = str(printer.get("ams_prefix") or "")
     if not prefix:
         return None

@@ -11,6 +11,8 @@ Git: [https://github.com/natanon04/oneto3d-ha-api.git](https://github.com/natano
 - `GET /health` — รวม `pdf.ready`
 - `GET /docs` — Swagger เมื่อ `HA_ENABLE_DOCS=true`
 - `GET /v1/printers` และ `GET /v1/printers/{haDeviceId}` — Bearer `HA_API_KEY`
+- `GET /v1/printers/{haDeviceId}/snapshot` — Bearer `HA_API_KEY` ภาพนิ่งจากกล้องเครื่อง
+- `POST /v1/printers/{haDeviceId}/live` — Bearer `HA_API_KEY` ออกตั๋วใช้ครั้งเดียวสำหรับ `WS /v1/live` (วิดีโอสด)
 - `POST /v1/html-to-pdf` — Bearer `PDF_RENDER_SECRET` คนละค่ากับคีย์พิมพ์
 - `POST /v1/document-prints` — Bearer `HA_API_KEY` ดัน PDF เข้าคิว CUPS ที่อนุญาต
 

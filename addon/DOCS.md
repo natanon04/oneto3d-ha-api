@@ -33,6 +33,28 @@ Chromium อยู่รีโปแยก [oneto3d-ha-pdf-api](https://github.c
 
 ค่าที่ Home Assistant ไม่มีจะเป็น null และเว็บจะไม่แสดง
 
+## ภาพจากกล้องเครื่องพิมพ์ (รุ่น 0.4.0)
+
+1. ที่หน้าจอเครื่อง P2S เข้า **Settings → LAN Only** แล้วเปิด **LAN Only Liveview** อย่าเปิดโหมด LAN Only ทั้งโหมด เพราะเครื่องจะหลุดจาก Bambu Cloud
+2. ใน Home Assistant ดูว่า `camera.cola_camera` มีภาพ ถ้ายังเป็น unavailable ให้ Reload ตัวเชื่อม Bambu Lab
+3. กด **Update** ที่ add-on นี้
+
+ไม่ต้องแก้ `ha_printers_json` add-on อ่าน `camera.cola_camera` จากชื่อ `sensor.cola_print_status` ถ้ากล้องใช้ชื่ออื่นให้ใส่ `"camera_entity"` ในเครื่องนั้น เฟิร์มแวร์ใหม่อาจปิด Liveview เอง ถ้าภาพหายหลังอัปเดตให้ตรวจข้อ 1 ก่อน
+
+## วิดีโอสด (รุ่น 0.4.0)
+
+ใส่ `live_sources_json` ในหน้าตั้งค่า add-on แล้ว Restart ค่าว่างคือปิดวิดีโอสด ภาพนิ่งยังใช้ได้
+
+```json
+[{"id":"cola","host":"IP ของเครื่อง","access_code":"Access Code บนหน้าจอเครื่อง"}]
+```
+
+- `id` ต้องตรงกับ `id` ใน `ha_printers_json` ดู IP และ Access Code ที่หน้าจอเครื่อง **Settings → LAN Only** และจอง IP นี้ไว้ที่เราเตอร์ ถ้า Access Code เปลี่ยนต้องแก้ที่นี่ด้วย
+- เว็บเริ่มด้วยวิดีโอผ่าน WebSocket แล้วสลับไปต่อตรงด้วย WebRTC เองเมื่อเน็ตรองรับ ไม่ต้องเปิดพอร์ตที่เราเตอร์
+- ปิด `live_websocket_fallback` ถ้าไม่ต้องการให้วิดีโอวิ่งผ่าน Cloudflare Tunnel เน็ตที่ต่อตรงไม่ได้จะเห็นภาพนิ่ง ข้อกำหนด CDN ของ Cloudflare จำกัดการส่งวิดีโอสำหรับลูกค้าที่ไม่ใช่ Enterprise
+- ดูพร้อมกันได้ไม่เกิน 3 จอ ทุกจอใช้เน็ตขาออกของร้าน
+- การต่อตรงทำให้คนที่ดูอาจเห็น IP เน็ตของร้าน
+
 ## REST ที่เว็บใช้
 
 | เส้น | คีย์ | ใครเรียก |
@@ -41,6 +63,9 @@ Chromium อยู่รีโปแยก [oneto3d-ha-pdf-api](https://github.c
 | `GET /docs` | ไม่มี (ถ้าเปิด docs) | Swagger |
 | `GET /v1/printers` | `ha_api_key` | admin |
 | `GET /v1/printers/{id}` | `ha_api_key` | admin |
+| `GET /v1/printers/{id}/snapshot` | `ha_api_key` | admin |
+| `POST /v1/printers/{id}/live` | `ha_api_key` | admin |
+| `WS /v1/live` | ตั๋วใช้ครั้งเดียว 60 วินาที | เบราว์เซอร์ของพนักงาน |
 | `POST /v1/html-to-pdf` | `pdf_render_secret` | admin และ app |
 | `POST /v1/document-prints` | `ha_api_key` | admin |
 

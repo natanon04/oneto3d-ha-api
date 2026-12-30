@@ -1,15 +1,18 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, WebSocket
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ha_api.auth import require_api_key, require_pdf_render_secret
+from ha_api.camera import CameraUnavailable, SnapshotCache, camera_entity, mock_snapshot
 from ha_api.config import get_settings
 from ha_api.cups import CupsError, decode_pdf_base64, submit_pdf
 from ha_api.gotenberg import gotenberg_ready, html_to_pdf
 from ha_api.ha_client import read_printer
+from ha_api.live import LiveError, LiveVideo
 from ha_api.watcher import watch_printers
 
 
@@ -29,14 +32,17 @@ class HtmlToPdfRequest(BaseModel):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    live = LiveVideo(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         stop_event = asyncio.Event()
         task = asyncio.create_task(watch_printers(stop_event))
+        await live.start()
         try:
             yield
         finally:
+            await live.stop()
             stop_event.set()
             task.cancel()
             try:
@@ -52,6 +58,8 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if settings.ha_enable_docs else None,
         lifespan=lifespan,
     )
+
+    snapshots = SnapshotCache()
 
     def _printers() -> list[dict]:
         printers = get_settings().printers()
@@ -79,6 +87,42 @@ def create_app() -> FastAPI:
         if printer is None:
             raise HTTPException(status_code=404, detail="printer not found")
         return await read_printer(get_settings(), printer)
+
+    @application.get(
+        "/v1/printers/{ha_device_id}/snapshot",
+        tags=["printers"],
+        response_class=Response,
+        responses={200: {"content": {"image/jpeg": {}}}, 503: {"description": "Camera gives no picture"}},
+    )
+    async def get_snapshot(ha_device_id: str, _: None = Depends(require_api_key)) -> Response:
+        printer = next((item for item in _printers() if str(item.get("id")) == ha_device_id), None)
+        if printer is None:
+            raise HTTPException(status_code=404, detail="printer not found")
+        current = get_settings()
+        if current.ha_mode == "mock":
+            content, media_type = mock_snapshot()
+        else:
+            entity_id = camera_entity(printer)
+            if entity_id is None:
+                raise HTTPException(status_code=404, detail="printer has no camera")
+            try:
+                async with httpx.AsyncClient() as client:
+                    content, media_type = await snapshots.read(client, current, entity_id)
+            except CameraUnavailable as error:
+                raise HTTPException(status_code=503, detail=str(error)) from error
+        return Response(content=content, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+    @application.post("/v1/printers/{ha_device_id}/live", tags=["printers"])
+    async def start_live(ha_device_id: str, _: None = Depends(require_api_key)) -> dict:
+        """A one-time ticket for the WebSocket at /v1/live. It lasts a minute."""
+        try:
+            return {"ticket": await live.issue_ticket(ha_device_id), "modes": live.modes}
+        except LiveError as error:
+            raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+    @application.websocket("/v1/live")
+    async def watch_live(browser: WebSocket) -> None:
+        await live.serve(browser)
 
     @application.post(
         "/v1/html-to-pdf",

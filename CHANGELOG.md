@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0
+
+- `GET /v1/printers/{id}/snapshot` returns a still picture from the printer's camera. It is 503 when the camera gives none.
+- The camera is found from `status_entity` (`sensor.cola_print_status` reads `camera.cola_camera`). `"camera_entity"` in `ha_printers_json` overrides it. No option has to change.
+- On a P2S, turn on **LAN Only Liveview** on the printer's screen first. LAN Only mode itself stays off.
+
+### Live video
+
+- `POST /v1/printers/{id}/live` gives a one-time ticket for the WebSocket `/v1/live`. The browser gets WebSocket video at once and moves to a direct WebRTC connection when its network allows one.
+- go2rtc 1.11.0 is in the image and is reached only inside the add-on.
+- New options: `live_sources_json` (empty means no live video) and `live_websocket_fallback`. Existing options are unchanged.
+- At most 3 viewers. A WebSocket session ends after 10 minutes.
+
 ## 0.3.1
 
 - `remaining_min` is right when Home Assistant reports the remaining time in hours. It was read as minutes, so three hours showed as 3.

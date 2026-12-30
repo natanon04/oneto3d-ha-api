@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     gotenberg_url: str = "http://127.0.0.1:3000"
     gotenberg_timeout_seconds: float = 45.0
 
+    live_sources_json: str = ""
+    live_websocket_fallback: bool = True
+    go2rtc_binary: str = "go2rtc"
+
     def printers(self) -> list[dict]:
         data = json.loads(self.ha_printers_json or "[]")
         if not isinstance(data, list):
