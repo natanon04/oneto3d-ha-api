@@ -1,5 +1,5 @@
 name: Oneto3D HA Tracking API
-version: "0.4.0"
+version: "0.4.1"
 slug: oneto3d_ha_api
 description: Printer telemetry, HTML-to-PDF, and shop-floor document printing for admin.oneto3d.com
 arch:

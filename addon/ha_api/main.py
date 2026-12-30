@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 
 import httpx
@@ -7,7 +8,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ha_api.auth import require_api_key, require_pdf_render_secret
-from ha_api.camera import CameraUnavailable, SnapshotCache, camera_entity, mock_snapshot
+from ha_api.camera import CameraUnavailable, SnapshotCache, camera_entity, cover_entity, mock_snapshot
 from ha_api.config import get_settings
 from ha_api.cups import CupsError, decode_pdf_base64, submit_pdf
 from ha_api.gotenberg import gotenberg_ready, html_to_pdf
@@ -95,6 +96,18 @@ def create_app() -> FastAPI:
         responses={200: {"content": {"image/jpeg": {}}}, 503: {"description": "Camera gives no picture"}},
     )
     async def get_snapshot(ha_device_id: str, _: None = Depends(require_api_key)) -> Response:
+        return await _picture(ha_device_id, camera_entity, "printer has no camera")
+
+    @application.get(
+        "/v1/printers/{ha_device_id}/cover",
+        tags=["printers"],
+        response_class=Response,
+        responses={200: {"content": {"image/png": {}}}, 503: {"description": "No picture of the job"}},
+    )
+    async def get_cover(ha_device_id: str, _: None = Depends(require_api_key)) -> Response:
+        return await _picture(ha_device_id, cover_entity, "printer has no job picture")
+
+    async def _picture(ha_device_id: str, entity_of: Callable[[dict], str | None], missing: str) -> Response:
         printer = next((item for item in _printers() if str(item.get("id")) == ha_device_id), None)
         if printer is None:
             raise HTTPException(status_code=404, detail="printer not found")
@@ -102,9 +115,9 @@ def create_app() -> FastAPI:
         if current.ha_mode == "mock":
             content, media_type = mock_snapshot()
         else:
-            entity_id = camera_entity(printer)
+            entity_id = entity_of(printer)
             if entity_id is None:
-                raise HTTPException(status_code=404, detail="printer has no camera")
+                raise HTTPException(status_code=404, detail=missing)
             try:
                 async with httpx.AsyncClient() as client:
                     content, media_type = await snapshots.read(client, current, entity_id)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- `GET /v1/printers/{id}/cover` returns the rendered picture of the current job, from `image.cola_cover_image`. `"cover_entity"` in `ha_printers_json` overrides it. No option has to change.
+
 ## 0.4.0
 
 - `GET /v1/printers/{id}/snapshot` returns a still picture from the printer's camera. It is 503 when the camera gives none.

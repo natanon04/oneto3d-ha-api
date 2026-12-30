@@ -64,6 +64,7 @@ Chromium อยู่รีโปแยก [oneto3d-ha-pdf-api](https://github.c
 | `GET /v1/printers` | `ha_api_key` | admin |
 | `GET /v1/printers/{id}` | `ha_api_key` | admin |
 | `GET /v1/printers/{id}/snapshot` | `ha_api_key` | admin |
+| `GET /v1/printers/{id}/cover` | `ha_api_key` | admin |
 | `POST /v1/printers/{id}/live` | `ha_api_key` | admin |
 | `WS /v1/live` | ตั๋วใช้ครั้งเดียว 60 วินาที | เบราว์เซอร์ของพนักงาน |
 | `POST /v1/html-to-pdf` | `pdf_render_secret` | admin และ app |

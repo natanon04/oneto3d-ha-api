@@ -1,4 +1,4 @@
-"""Still pictures from the printer's camera, read through Home Assistant so the
+"""Still pictures from the printer's camera and of the job, read through Home Assistant so the
 printer's address and access code never leave the house."""
 from __future__ import annotations
 
@@ -54,10 +54,20 @@ def camera_entity(printer: dict[str, Any]) -> str | None:
     return f"camera.{prefix}_camera" if prefix else None
 
 
+def cover_entity(printer: dict[str, Any]) -> str | None:
+    """image.cola_cover_image, the rendered picture of the job, unless `cover_entity` says otherwise."""
+    chosen = str(printer.get("cover_entity") or "")
+    if chosen:
+        return chosen if chosen.startswith("image.") else None
+    prefix = entity_prefix(printer)
+    return f"image.{prefix}_cover_image" if prefix else None
+
+
 async def fetch_snapshot(client: httpx.AsyncClient, settings: Settings, entity_id: str) -> Snapshot:
+    domain = entity_id.partition(".")[0]
     try:
         response = await client.get(
-            f"{settings.ha_base_url.rstrip('/')}/api/camera_proxy/{entity_id}",
+            f"{settings.ha_base_url.rstrip('/')}/api/{domain}_proxy/{entity_id}",
             headers={"Authorization": f"Bearer {settings.ha_token}"},
             timeout=_TIMEOUT_SECONDS,
         )
