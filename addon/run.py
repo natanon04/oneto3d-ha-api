@@ -15,6 +15,7 @@ for name in (
     "pdf_render_secret",
     "gotenberg_url",
     "live_sources_json",
+    "fan_temp_limits_json",
 ):
     value = options.get(name, "")
     if name == "gotenberg_url":

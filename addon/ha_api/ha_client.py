@@ -5,7 +5,11 @@ from typing import Any
 
 import httpx
 
+from ha_api import mock_home
 from ha_api.config import Settings
+from ha_api.controls import fan_prefix, fan_summary, light_state
+from ha_api.fan_monitor import monitor
+from ha_api.home import fetch_states
 from ha_api.telemetry import mock_telemetry, read_telemetry
 
 
@@ -44,6 +48,13 @@ def normalize_status(raw: str | None) -> str:
     if value in {"offline", "unavailable"}:
         return "OFFLINE"
     return "UNKNOWN"
+
+
+def controls_of(states: dict[str, dict[str, Any]], printer: dict[str, Any]) -> dict[str, Any]:
+    """The chamber light and fan, each null when this printer has none."""
+    prefix = fan_prefix(printer)
+    fan = {**fan_summary(states, prefix), "alarms": monitor.active(str(printer["id"]))} if prefix else None
+    return {"light": light_state(states, printer), "fan": fan}
 
 
 def mock_printer(printer_id: str, name: str) -> dict[str, Any]:
@@ -99,7 +110,7 @@ async def read_printer(settings: Settings, printer: dict[str, Any], *, telemetry
     printer_id = str(printer["id"])
     name = str(printer.get("name") or printer_id)
     if settings.ha_mode == "mock":
-        return mock_printer(printer_id, name)
+        return {**mock_printer(printer_id, name), **controls_of(mock_home.states(), mock_home.printer(printer))}
 
     async with httpx.AsyncClient(timeout=settings.ha_timeout_seconds) as client:
         status_raw = await read_entity(client, settings, printer.get("status_entity"))
@@ -109,7 +120,13 @@ async def read_printer(settings: Settings, printer: dict[str, Any], *, telemetry
         finished = _parse_time(await read_entity(client, settings, printer.get("end_entity")))
         error = await read_entity(client, settings, printer.get("error_entity"))
         task_name = await read_entity(client, settings, printer.get("task_name"))
-        extra = await read_telemetry(client, settings, printer) if telemetry else None
+        states = None
+        if telemetry:
+            try:
+                states = await fetch_states(client, settings)
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                states = None
+        extra = await read_telemetry(client, settings, printer, states) if states is not None else None
 
     status = normalize_status(status_raw)
     return {
@@ -124,4 +141,5 @@ async def read_printer(settings: Settings, printer: dict[str, Any], *, telemetry
         "online": status != "OFFLINE",
         "task_name": task_name,
         "telemetry": extra,
+        **(controls_of(states, printer) if states is not None else {"light": None, "fan": None}),
     }

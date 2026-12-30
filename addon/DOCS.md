@@ -55,6 +55,16 @@ Chromium อยู่รีโปแยก [oneto3d-ha-pdf-api](https://github.c
 - ดูพร้อมกันได้ไม่เกิน 3 จอ ทุกจอใช้เน็ตขาออกของร้าน
 - การต่อตรงทำให้คนที่ดูอาจเห็น IP เน็ตของร้าน
 
+## ไฟในเครื่องและพัดลมดูดความร้อน (รุ่น 0.5.0)
+
+ไฟในเครื่องใช้ได้หลังกด **Update** (อ่าน `light.cola_chamber_light` จาก `status_entity` ถ้าใช้ชื่ออื่นให้ใส่ `"light_entity"`)
+
+พัดลม ESP32 ให้เพิ่ม `"fan_prefix": "bambu_p2s_chamber_fan"` ในเครื่องนั้นใน `ha_printers_json` แล้ว Restart
+
+add-on เตือนเฉพาะตอนพิมพ์หรือหยุดชั่วคราว และต้องผิดต่อเนื่อง 60 วินาที: ร้อนเกิน (ใช้อุณหภูมิจากเครื่องพิมพ์), พัดลมติด, พัดลมหลุด, อุณหภูมิที่พัดลมได้รับต่างจากเครื่องเกิน 3°C และพัดลมถูกปิด เกณฑ์ร้อนเกินเริ่มต้นคือ PLA/PETG 45°C แก้ได้ที่ `fan_temp_limits_json` เช่น `{"PLA":45,"PETG":48}`
+
+การเตือนส่งไปที่ `/api/webhooks/ha-alert` โดยใช้ `ha_webhook_url` (ต้องลงท้ายด้วย `/ha-printer`) และ `ha_webhook_secret` เดิม ต้อง deploy แอดมินที่มีเส้นนี้ด้วย
+
 ## REST ที่เว็บใช้
 
 | เส้น | คีย์ | ใครเรียก |
@@ -67,6 +77,8 @@ Chromium อยู่รีโปแยก [oneto3d-ha-pdf-api](https://github.c
 | `GET /v1/printers/{id}/cover` | `ha_api_key` | admin |
 | `POST /v1/printers/{id}/live` | `ha_api_key` | admin |
 | `WS /v1/live` | ตั๋วใช้ครั้งเดียว 60 วินาที | เบราว์เซอร์ของพนักงาน |
+| `POST /v1/printers/{id}/light` | `ha_api_key` | admin |
+| `GET/POST /v1/printers/{id}/fan` | `ha_api_key` | admin |
 | `POST /v1/html-to-pdf` | `pdf_render_secret` | admin และ app |
 | `POST /v1/document-prints` | `ha_api_key` | admin |
 

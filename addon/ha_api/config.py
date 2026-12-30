@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     ha_webhook_url: str = ""
     ha_webhook_secret: str = ""
     ha_watch_interval_seconds: float = 3.0
+    fan_temp_limits_json: str = ""
+    fan_alarm_delay_seconds: float = 60.0
     cups_server: str = "127.0.0.1"
     cups_port: int = 631
     cups_timeout_seconds: float = 30.0

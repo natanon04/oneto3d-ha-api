@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- `POST /v1/printers/{id}/light` turns the chamber light on or off. The light is found from `status_entity`; `"light_entity"` overrides it.
+- `GET` and `POST /v1/printers/{id}/fan` read and change the DIY chamber fan. Add `"fan_prefix": "bambu_p2s_chamber_fan"` to the printer in `ha_printers_json`. Only a fixed list of settings is accepted, without factory reset.
+- While a job prints, the add-on watches the fan and the chamber temperature and posts to the admin's `/api/webhooks/ha-alert`. The website needs to be deployed with that route; until then alerts are retried.
+- New optional option: `fan_temp_limits_json`. Existing options are unchanged.
+
 ## 0.4.1
 
 - `GET /v1/printers/{id}/cover` returns the rendered picture of the current job, from `image.cola_cover_image`. `"cover_entity"` in `ha_printers_json` overrides it. No option has to change.

@@ -95,32 +95,50 @@ def entity_prefix(printer: dict[str, Any]) -> str:
     return prefix
 
 
-async def read_telemetry(client: httpx.AsyncClient, settings: Settings, printer: dict[str, Any]) -> dict[str, Any] | None:
-    """The entity prefix comes from status_entity: sensor.cola_print_status reads
-    sensor.cola_nozzle_temperature and so on. `telemetry_prefix` and `ams_prefix`
-    in ha_printers_json override what is found."""
+def tray_groups_and_spool(states: dict[str, dict[str, Any]], printer: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every loaded place filament can come from: the AMS slots, then the outside spool as slot 0."""
     prefix = entity_prefix(printer)
-    ams = str(printer.get("ams_prefix") or "")
     if not prefix:
-        return None
-
-    try:
-        response = await client.get(
-            f"{settings.ha_base_url.rstrip('/')}/api/states",
-            headers={"Authorization": f"Bearer {settings.ha_token}"},
-        )
-        response.raise_for_status()
-        states = {str(item["entity_id"]): item for item in response.json()}
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        logger.warning("printer telemetry could not be read")
-        return None
-
-    numbers = {key: _number((states.get(f"sensor.{prefix}_{name}") or {}).get("state")) for key, name in _NUMBERS.items()}
-    speed = (states.get(f"sensor.{prefix}_speed_profile") or {}).get("state")
+        return []
+    ams = str(printer.get("ams_prefix") or "")
     trays = []
     for unit, group in enumerate([ams] if ams else _tray_groups(states, prefix)):
         for slot in range(1, 5):
             tray = tray_from_state(unit * 4 + slot, states.get(f"sensor.{group}_tray_{slot}"))
             if tray:
                 trays.append(tray)
-    return {**numbers, "speed_profile": None if speed in _MISSING else str(speed), "ams": trays, "external_spool": _external_spool(states, prefix)}
+    external = _external_spool(states, prefix)
+    return trays + ([external] if external else [])
+
+
+async def read_telemetry(
+    client: httpx.AsyncClient, settings: Settings, printer: dict[str, Any], states: dict[str, dict[str, Any]] | None = None
+) -> dict[str, Any] | None:
+    """The entity prefix comes from status_entity: sensor.cola_print_status reads
+    sensor.cola_nozzle_temperature and so on. `telemetry_prefix` and `ams_prefix`
+    in ha_printers_json override what is found."""
+    prefix = entity_prefix(printer)
+    if not prefix:
+        return None
+
+    if states is None:
+        try:
+            response = await client.get(
+                f"{settings.ha_base_url.rstrip('/')}/api/states",
+                headers={"Authorization": f"Bearer {settings.ha_token}"},
+            )
+            response.raise_for_status()
+            states = {str(item["entity_id"]): item for item in response.json()}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            logger.warning("printer telemetry could not be read")
+            return None
+
+    numbers = {key: _number((states.get(f"sensor.{prefix}_{name}") or {}).get("state")) for key, name in _NUMBERS.items()}
+    speed = (states.get(f"sensor.{prefix}_speed_profile") or {}).get("state")
+    spools = tray_groups_and_spool(states, printer)
+    return {
+        **numbers,
+        "speed_profile": None if speed in _MISSING else str(speed),
+        "ams": [spool for spool in spools if spool["slot"]],
+        "external_spool": next((spool for spool in spools if not spool["slot"]), None),
+    }
